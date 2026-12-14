@@ -1,0 +1,16 @@
+---
+import { LINKS } from "../lib/site";
+
+const year = new Date().getFullYear();
+---
+
+<footer class="mt-20 border-t border-line dark:border-line-dark">
+  <div class="max-w-3xl mx-auto px-4 sm:px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-sm text-muted dark:text-mist-muted">
+    <span>&copy; {year} BrayDev · Montería, Colombia</span>
+    <nav aria-label="Enlaces del pie" class="flex gap-5">
+      <a href={LINKS.github} rel="me noopener" target="_blank" class="hover:text-brand-500 transition-colors">GitHub</a>
+      <a href={LINKS.linkedin} rel="me noopener" target="_blank" class="hover:text-brand-500 transition-colors">LinkedIn</a>
+      <a href="/rss.xml" class="hover:text-brand-500 transition-colors">RSS</a>
+    </nav>
+  </div>
+</footer>

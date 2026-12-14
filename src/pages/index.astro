@@ -1,11 +1,302 @@
 ---
-import Welcome from '../components/Welcome.astro';
-import Layout from '../layouts/Layout.astro';
+import SiteLayout from "../layouts/SiteLayout.astro";
+import { listPosts } from "../lib/posts";
+import ArticlePreviewCard from "../components/article/ArticlePreviewCard.astro";
+import { AUTHOR, SITE_NAME, personSchema, toJsonLd } from "../lib/site";
 
-// Welcome to Astro! Wondering what to do next? Check out the Astro documentation at https://docs.astro.build
-// Don't want to use any of this? Delete everything in this file, the `assets`, `components`, and `layouts` directories, and start fresh.
+const posts = listPosts();
+const featured = posts[0];
+
+const tagsCount = new Map<string, number>();
+for (const post of posts) {
+  for (const tag of post.tags) {
+    tagsCount.set(tag, (tagsCount.get(tag) ?? 0) + 1);
+  }
+}
+const topTags = [...tagsCount.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12);
+
+const site = Astro.site!;
+const person = personSchema(site);
+const description =
+  "Braydev Blog: el blog de BrayDev (Brayan Avila) sobre programación, TypeScript, IA, Linux y Windows para devs. Experiencias reales en español, sin humo.";
+const jsonLd = toJsonLd({
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": new URL("/#website", site).toString(),
+      url: site.toString(),
+      name: SITE_NAME,
+      alternateName: ["BrayDev Blog", "Blog de BrayDev", "Blog de Brayan Avila"],
+      inLanguage: "es-CO",
+      publisher: { "@id": person["@id"] },
+    },
+    {
+      "@type": "Blog",
+      "@id": new URL("/#blog", site).toString(),
+      url: site.toString(),
+      name: SITE_NAME,
+      description,
+      author: { "@id": person["@id"] },
+      blogPost: posts.map((p) => ({
+        "@type": "BlogPosting",
+        headline: p.title,
+        url: new URL(`/articulos/${p.slug}`, site).toString(),
+        datePublished: p.publishedAt,
+      })),
+    },
+    person,
+  ],
+});
 ---
 
-<Layout>
-	<Welcome />
-</Layout>
+<SiteLayout description={description} path="/">
+  <script is:inline slot="head" type="application/ld+json" set:html={jsonLd} />
+  <section class="hero max-w-3xl mx-auto px-4 sm:px-6 pt-16 sm:pt-24 pb-10">
+    <p class="eyebrow">// Braydev Blog · rincón de desahogo</p>
+    <h1>
+      Donde escribo
+      <span class="gradient">lo que aprendo</span>,
+      lo que vivo y lo que pienso.
+    </h1>
+    <p class="lede">
+      El blog de <a href="/sobre-mi">{AUTHOR.name} ({AUTHOR.alias})</a>, desarrollador
+      full stack de {AUTHOR.city}: programación, notas técnicas y reflexiones en español,
+      sin humo. Menos show, más contenido que sirva.
+    </p>
+    <div class="cta-row">
+      <a class="btn primary" href="#articulos">Leer artículos</a>
+      {featured && (
+        <a class="btn soft" href={`/articulos/${featured.slug}`}>
+          Ver destacado →
+        </a>
+      )}
+    </div>
+
+    {topTags.length > 0 && (
+      <div class="tag-cloud">
+        {topTags.map(([tag]) => (
+          <a href={`/articulos/tag/${encodeURIComponent(tag)}`}>{tag}</a>
+        ))}
+      </div>
+    )}
+  </section>
+
+  <section id="articulos" class="max-w-3xl mx-auto px-4 sm:px-6">
+    <div class="section-head">
+      <h2>Artículos</h2>
+    </div>
+
+    {posts.length > 0 ? (
+      <div class="grid">
+        {posts.map((post) => (
+          <ArticlePreviewCard
+            title={post.title}
+            description={post.description}
+            href={`/articulos/${post.slug}`}
+            publishedAt={post.publishedAt}
+            tags={post.tags}
+            readingTime={post.readingTime}
+            cover={post.cover}
+          />
+        ))}
+      </div>
+    ) : (
+      <p class="empty">Aún no hay artículos publicados. Pronto llegará contenido.</p>
+    )}
+  </section>
+</SiteLayout>
+
+<style>
+  .hero {
+    display: grid;
+    gap: 1.1rem;
+  }
+
+  .eyebrow {
+    margin: 0;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    font-weight: 700;
+    color: var(--color-brand-600);
+    font-family: var(--font-mono);
+  }
+
+  :global(.dark) .eyebrow {
+    color: var(--color-brand-300);
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(2.3rem, 6vw, 3.7rem);
+    line-height: 1.08;
+    letter-spacing: -0.025em;
+    color: var(--color-ink-strong);
+  }
+
+  :global(.dark) h1 {
+    color: var(--color-mist-strong);
+  }
+
+  .gradient {
+    background: linear-gradient(100deg, var(--color-brand-600), var(--color-accent));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .lede {
+    margin: 0;
+    max-width: 60ch;
+    font-size: 1.08rem;
+    line-height: 1.8;
+    color: var(--color-muted);
+    font-family: var(--font-serif);
+  }
+
+  :global(.dark) .lede {
+    color: var(--color-mist-muted);
+  }
+
+  .lede a {
+    color: inherit;
+    text-decoration: underline;
+  }
+
+  .cta-row {
+    display: flex;
+    gap: 0.8rem;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.72rem 1.3rem;
+    border-radius: 0.75rem;
+    font-weight: 700;
+    font-size: 0.95rem;
+    text-decoration: none;
+    transition: all 180ms ease;
+  }
+
+  .btn:hover {
+    transform: translateY(-2px);
+  }
+
+  .btn.primary {
+    background: linear-gradient(100deg, var(--color-brand-600), var(--color-accent));
+    color: #fff;
+    box-shadow: 0 12px 28px -14px color-mix(in oklab, var(--color-brand-600) 70%, transparent);
+  }
+
+  .btn.primary:hover {
+    filter: brightness(1.06);
+  }
+
+  .btn.soft {
+    background: transparent;
+    border: 1px solid var(--color-line-strong);
+    color: var(--color-ink-strong);
+  }
+
+  :global(.dark) .btn.soft {
+    border-color: var(--color-line-dark);
+    color: var(--color-mist-strong);
+  }
+
+  .btn.soft:hover {
+    background: var(--color-surface);
+  }
+
+  :global(.dark) .btn.soft:hover {
+    background: var(--color-night-2);
+  }
+
+  .tag-cloud {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.6rem;
+  }
+
+  .tag-cloud a {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--color-muted);
+    text-decoration: none;
+    border: 1px solid var(--color-line);
+    padding: 0.3rem 0.8rem;
+    border-radius: 999px;
+    transition: all 160ms ease;
+    font-family: var(--font-display);
+  }
+
+  :global(.dark) .tag-cloud a {
+    color: var(--color-mist-muted);
+    border-color: var(--color-line-dark);
+  }
+
+  .tag-cloud a:hover {
+    color: var(--color-brand-700);
+    border-color: var(--color-brand-400);
+  }
+
+  :global(.dark) .tag-cloud a:hover {
+    color: var(--color-brand-300);
+  }
+
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.7rem;
+    margin-bottom: 0.9rem;
+  }
+
+  h2 {
+    margin: 0;
+    font-size: clamp(1.4rem, 3vw, 1.8rem);
+    color: var(--color-ink-strong);
+  }
+
+  :global(.dark) h2 {
+    color: var(--color-mist-strong);
+  }
+
+  .section-head a {
+    font-weight: 700;
+    font-size: 0.92rem;
+    color: var(--color-brand-600);
+    text-decoration: none;
+  }
+
+  :global(.dark) .section-head a {
+    color: var(--color-brand-300);
+  }
+
+  .section-head a:hover {
+    text-decoration: underline;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.95rem;
+    padding-bottom: 2rem;
+  }
+
+  .empty {
+    color: var(--color-muted);
+    font-family: var(--font-serif);
+  }
+
+  @media (max-width: 640px) {
+    .section-head {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  }
+</style>

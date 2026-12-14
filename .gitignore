@@ -4,6 +4,14 @@ dist/
 # generated types
 .astro/
 
+# Ignora todo dentro de .vscode por defecto
+.vscode/*
+# Permite solo la configuración compartida del proyecto
+!.vscode/settings.json
+!.vscode/extensions.json
+!.vscode/tasks.json
+!.vscode/launch.json
+
 # dependencies
 node_modules/
 
@@ -22,3 +30,13 @@ pnpm-debug.log*
 
 # jetbrains setting folder
 .idea/
+
+# borradores: solo en este PC
+src/content/drafts/
+public/borradores/
+
+# Vercel
+.vercel/
+
+GUIA_RAPIDA.md
+SEO_CHECKLIST.md

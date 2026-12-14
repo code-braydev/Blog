@@ -1,0 +1,137 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  /* ---------- Fuentes ---------- */
+  --font-display: "Onest", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Lora", Georgia, "Times New Roman", serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  /* ---------- Luz: vainilla pastel / corporativo-cálido ---------- */
+  --color-cream: #f7f3ec;
+  --color-cream-deep: #efe8dc;
+  --color-surface: #fffdf9;
+  --color-surface-2: #f3ede2;
+  --color-line: #e7dfd1;
+  --color-line-strong: #d7ccba;
+  --color-ink: #2c2620;
+  --color-ink-strong: #181411;
+  --color-muted: #82776a;
+
+  /* Brand: violeta BrayDev */
+  --color-brand-50: #f4f1ff;
+  --color-brand-100: #ebe5ff;
+  --color-brand-200: #d9ceff;
+  --color-brand-300: #bca8ff;
+  --color-brand-400: #9d80ff;
+  --color-brand-500: #7c5cff;
+  --color-brand-600: #6d4ae8;
+  --color-brand-700: #5a3bc4;
+  --color-brand-800: #4a319e;
+  --color-brand-900: #33236b;
+  --color-accent: #a855f7;
+
+  /* ---------- Oscuro ---------- */
+  --color-night: #16131f;
+  --color-night-2: #1d1929;
+  --color-night-3: #272136;
+  --color-line-dark: #352e49;
+  --color-mist: #d9d4e4;
+  --color-mist-strong: #f4f1fa;
+  --color-mist-muted: #9d96ae;
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  .dark {
+    color-scheme: dark;
+    /* Tokens "claros" apuntando a sus equivalentes oscuros para que cualquier
+       elemento (blog o /admin) que use --color-surface/ink/line se adapte solo */
+    --color-cream: var(--color-night);
+    --color-cream-deep: var(--color-night-2);
+    --color-surface: var(--color-night-2);
+    --color-surface-2: var(--color-night-3);
+    --color-line: var(--color-line-dark);
+    --color-line-strong: #443b5e;
+    --color-ink: var(--color-mist);
+    --color-ink-strong: var(--color-mist-strong);
+    --color-muted: var(--color-mist-muted);
+    --color-brand-50: rgba(124, 92, 255, 0.16);
+  }
+
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    @apply bg-cream text-ink font-display min-h-screen antialiased;
+    overflow-x: hidden;
+  }
+
+  .dark body {
+    @apply bg-night text-mist;
+  }
+
+  ::selection {
+    @apply bg-brand-500/25 text-ink-strong;
+  }
+
+  .dark ::selection {
+    @apply bg-brand-400/30 text-white;
+  }
+}
+
+/* ---------- Scrollbar ---------- */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: color-mix(in oklab, var(--color-brand-400) 55%, transparent);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--color-brand-400) 55%, transparent) transparent;
+}
+
+/* ---------- Reveal on scroll ---------- */
+.reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
+}

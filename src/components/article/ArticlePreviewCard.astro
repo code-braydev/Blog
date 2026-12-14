@@ -1,0 +1,156 @@
+---
+import { formatDate } from "../../lib/site";
+
+interface Props {
+  title: string;
+  description: string;
+  href: string;
+  publishedAt: string;
+  tags: string[];
+  readingTime: string;
+  cover?: string;
+}
+
+const { title, description, href, publishedAt, tags, readingTime, cover } =
+  Astro.props;
+---
+
+<article class="card">
+  {cover && (
+    <img src={cover} alt="" loading="lazy" class="cover" width="1200" height="630" />
+  )}
+  <div class="p-5 sm:p-6 flex flex-col gap-3">
+    <div class="meta">
+      <time datetime={publishedAt}>{formatDate(publishedAt)}</time>
+      <span aria-hidden="true">·</span>
+      <span>{readingTime}</span>
+    </div>
+    <h3>
+      <a href={href}>{title}</a>
+    </h3>
+    {description !== title && <p>{description}</p>}
+    <ul>
+      {tags.map((tag) => <li>{tag}</li>)}
+    </ul>
+  </div>
+</article>
+
+<style>
+  .card {
+    display: flex;
+    flex-direction: column;
+    border-radius: 1.15rem;
+    border: 1px solid var(--color-line);
+    background: var(--color-surface);
+    overflow: hidden;
+    transition:
+      transform 220ms ease,
+      box-shadow 220ms ease,
+      border-color 220ms ease;
+    position: relative;
+  }
+
+  .card:hover {
+    transform: translateY(-4px);
+    border-color: color-mix(in oklab, var(--color-brand-400) 55%, var(--color-line));
+    box-shadow: 0 18px 40px -22px color-mix(in oklab, var(--color-brand-500) 45%, transparent);
+  }
+
+  :global(.dark) .card {
+    border-color: var(--color-line-dark);
+    background: var(--color-night-2);
+  }
+
+  :global(.dark) .card:hover {
+    border-color: color-mix(in oklab, var(--color-brand-400) 40%, var(--color-line-dark));
+  }
+
+  .cover {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 8;
+    object-fit: cover;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  :global(.dark) .cover {
+    border-bottom-color: var(--color-line-dark);
+  }
+
+  .meta {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.82rem;
+    color: var(--color-muted);
+    font-family: var(--font-display);
+  }
+
+  :global(.dark) .meta {
+    color: var(--color-mist-muted);
+  }
+
+  h3 {
+    margin: 0;
+    font-size: 1.22rem;
+    line-height: 1.35;
+    font-family: var(--font-display);
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+
+  h3 a {
+    color: var(--color-ink-strong);
+    text-decoration: none;
+    transition: color 160ms ease;
+  }
+
+  :global(.dark) h3 a {
+    color: var(--color-mist-strong);
+  }
+
+  h3 a:hover {
+    color: var(--color-brand-600);
+  }
+
+  :global(.dark) h3 a:hover {
+    color: var(--color-brand-300);
+  }
+
+  p {
+    margin: 0;
+    font-size: 0.95rem;
+    line-height: 1.7;
+    color: var(--color-muted);
+  }
+
+  :global(.dark) p {
+    color: var(--color-mist-muted);
+  }
+
+  ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-top: auto;
+  }
+
+  li {
+    padding: 0.22rem 0.65rem;
+    border-radius: 999px;
+    border: 1px solid color-mix(in oklab, var(--color-brand-400) 45%, transparent);
+    font-size: 0.74rem;
+    color: var(--color-brand-700);
+    font-family: var(--font-display);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  :global(.dark) li {
+    color: var(--color-brand-300);
+  }
+</style>

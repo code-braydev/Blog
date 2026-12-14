@@ -1,0 +1,20 @@
+---
+import PostLayout from "../../layouts/PostLayout.astro";
+import { listPosts } from "../../lib/posts";
+import type { Post } from "../../lib/posts";
+
+export function getStaticPaths() {
+  return listPosts().map((post) => ({
+    params: { slug: post.slug },
+    props: { post },
+  }));
+}
+
+interface Props {
+  post: Post;
+}
+
+const { post } = Astro.props;
+---
+
+<PostLayout post={post} />

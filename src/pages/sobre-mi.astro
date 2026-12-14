@@ -1,0 +1,44 @@
+---
+import SiteLayout from "../layouts/SiteLayout.astro";
+import ProseBox from "../components/article/ProseBox.astro";
+import { AUTHOR, LINKS, personSchema, toJsonLd } from "../lib/site";
+
+const site = Astro.site!;
+const person = personSchema(site);
+const title = "Sobre mí: Brayan Avila (BrayDev) | Braydev Blog";
+const description =
+  "Soy Brayan Avila (BrayDev), desarrollador full stack de Montería, Colombia. Quién soy, con qué trabajo y por qué escribo el Braydev Blog.";
+
+const jsonLd = toJsonLd({
+  "@context": "https://schema.org",
+  "@type": "ProfilePage",
+  url: new URL("/sobre-mi", site).toString(),
+  name: title,
+  inLanguage: "es-CO",
+  mainEntity: {
+    ...person,
+    description,
+    knowsAbout: ["JavaScript", "TypeScript", "Svelte", "Vue", "React", "Astro", "Node.js", "NestJS", "Linux", "Inteligencia Artificial", "Python"],
+  },
+});
+
+const html = `
+<p>Soy <strong>${AUTHOR.name}</strong>, en internet <strong>${AUTHOR.alias}</strong>, desarrollador full stack de ${AUTHOR.city}, Colombia. Empecé a los 15 años por pura curiosidad y lo que era un juego terminó siendo mi vocación. Trabajo sobre todo con JavaScript y TypeScript (Svelte, Vue, React, Astro y Node.js), me defiendo con Python y datos, y tengo alma de sysadmin: no me basta con que algo funcione en mi equipo, quiero entender lo que pasa en el servidor. También publico mis propias librerías, como <a href="https://github.com/code-braydev/Venus" target="_blank" rel="noopener noreferrer">Venus</a> y <a href="https://github.com/code-braydev/Venus-rss" target="_blank" rel="noopener noreferrer">Venus RSS</a>, que genera el feed de este blog.</p>
+<p>Este es mi rincón de desahogo: escribo lo que aprendo, lo que me rompe la cabeza y lo que pienso sobre programar hoy, sin humo y sin posar de experto en todo. Si quieres saber más de mi trayectoria, está en <a href="${LINKS.portfolio}" rel="me">mi portafolio</a>. También me encuentras en <a href="${LINKS.github}" rel="me noopener" target="_blank">GitHub</a> y <a href="${LINKS.linkedin}" rel="me noopener" target="_blank">LinkedIn</a>, y si algo te sirvió, puedes <a href="${LINKS.kofi}" rel="me noopener" target="_blank">invitarme un café</a>.</p>
+`;
+---
+
+<SiteLayout
+  title={title}
+  description={description}
+  path="/sobre-mi"
+  keywords={["BrayDev", "Brayan Avila", "Braydev Blog", "desarrollador full stack Montería"]}
+>
+  <script is:inline slot="head" type="application/ld+json" set:html={jsonLd} />
+  <article class="max-w-3xl mx-auto px-4 sm:px-6 pt-14 pb-4 grid gap-6">
+    <h1 class="m-0 text-4xl font-extrabold tracking-tight text-ink-strong dark:text-mist-strong">
+      Sobre mí
+    </h1>
+    <ProseBox html={html} />
+  </article>
+</SiteLayout>

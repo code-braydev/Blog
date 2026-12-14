@@ -1,0 +1,17 @@
+---
+// Se registra solo con `npm run dev` (ver astro.config.mjs): no existe en producción.
+// Se renderiza en cada visita, así siempre muestra lo último que guardaste.
+import PostLayout from "../layouts/PostLayout.astro";
+import { listDrafts, listPosts } from "../lib/posts";
+
+const { slug } = Astro.params;
+const draft = listDrafts().find((p) => p.slug === slug);
+const post = draft ?? listPosts().find((p) => p.slug === slug);
+if (!post) return new Response("No existe ese artículo.", { status: 404 });
+
+const preview = draft
+  ? "Vista previa · borrador, solo visible en tu PC"
+  : "Vista previa · artículo publicado (versión de tu PC)";
+---
+
+<PostLayout post={post} preview={preview} />

@@ -1,0 +1,11 @@
+---
+import "../../styles/prose.css";
+
+interface Props {
+  html: string;
+}
+
+const { html } = Astro.props;
+---
+
+<div class="prose-article" set:html={html} />

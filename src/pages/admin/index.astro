@@ -1,0 +1,37 @@
+---
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import { CmsEditor } from "../../islands/admin/CmsEditor.tsx";
+
+const isDev = import.meta.env.DEV;
+---
+
+{isDev ? (
+  <SiteLayout title="Editor | Braydev Blog" description="Editor local de artículos." path="/admin" noindex>
+    <div class="max-w-[1500px] mx-auto px-4 sm:px-6 pb-8">
+      <h1 class="sr-only">Editor de artículos</h1>
+      <CmsEditor client:only="react" />
+    </div>
+  </SiteLayout>
+) : (
+  <SiteLayout title="No disponible | Braydev Blog" path="/admin" noindex>
+    <main class="max-w-2xl mx-auto px-4 py-24 text-center">
+      <h1 class="text-2xl font-extrabold">Este panel solo está disponible en desarrollo</h1>
+      <p class="mt-3 text-muted">
+        El editor se ejecuta localmente con <code>npm run dev</code> en{" "}
+        <a href="http://localhost:4321/admin" class="text-brand-600 underline">
+          localhost:4321/admin
+        </a>
+        . En producción, el blog se sirve como sitio estático.
+      </p>
+    </main>
+  </SiteLayout>
+)}
+
+<style>
+  code {
+    background: var(--color-surface-2);
+    padding: 0 0.3rem;
+    border-radius: 0.3rem;
+    font-family: var(--font-mono);
+  }
+</style>

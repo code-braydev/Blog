@@ -1,0 +1,366 @@
+---
+import SiteLayout from "./SiteLayout.astro";
+import ProseBox from "../components/article/ProseBox.astro";
+import type { Post } from "../lib/posts";
+import { listPosts } from "../lib/posts";
+import { AUTHOR, SITE_NAME, formatDate, personSchema, toJsonLd } from "../lib/site";
+
+interface Props {
+  post: Post;
+  preview?: string;
+}
+
+const { post, preview } = Astro.props;
+
+const allPosts = listPosts();
+const index = allPosts.findIndex((p) => p.slug === post.slug);
+const prev = index > 0 ? allPosts[index - 1] : undefined;
+const next = index >= 0 && index < allPosts.length - 1 ? allPosts[index + 1] : undefined;
+
+// Con seoTitle se usa tal cual (ya viene medido para Google)
+const title = post.seoTitle || `${post.title} | Braydev Blog`;
+
+const siteUrl = Astro.site!;
+const url = new URL(`/articulos/${post.slug}`, siteUrl).toString();
+const modified = post.updatedAt ?? post.publishedAt;
+const words = post.bodyHtml.replace(/<[^>]*>/g, " ").split(/\s+/).filter(Boolean).length;
+const person = personSchema(siteUrl);
+const mainTag = post.tags[0];
+
+const graph: object[] = [
+  {
+    "@type": "BlogPosting",
+    "@id": `${url}#articulo`,
+    headline: post.title,
+    description: post.description,
+    datePublished: post.publishedAt,
+    dateModified: modified,
+    image: {
+      "@type": "ImageObject",
+      url: new URL(post.cover || "/og.png", siteUrl).toString(),
+    },
+    keywords: (post.keywords ?? post.tags).join(", "),
+    articleSection: mainTag,
+    wordCount: words,
+    inLanguage: "es-CO",
+    author: person,
+    publisher: { "@id": person["@id"] },
+    isPartOf: { "@type": "Blog", "@id": new URL("/#blog", siteUrl).toString(), name: SITE_NAME },
+    mainEntityOfPage: url,
+  },
+  {
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { name: "Inicio", item: siteUrl.toString() },
+      ...(mainTag
+        ? [{ name: mainTag, item: new URL(`/articulos/tag/${encodeURIComponent(mainTag)}`, siteUrl).toString() }]
+        : []),
+      { name: post.title, item: url },
+    ].map((crumb, i) => ({ "@type": "ListItem", position: i + 1, ...crumb })),
+  },
+];
+if (post.faq?.length) {
+  graph.push({
+    "@type": "FAQPage",
+    mainEntity: post.faq.map(({ q, a }) => ({
+      "@type": "Question",
+      name: q,
+      acceptedAnswer: { "@type": "Answer", text: a },
+    })),
+  });
+}
+const jsonLd = toJsonLd({ "@context": "https://schema.org", "@graph": graph });
+---
+
+<SiteLayout
+  title={title}
+  description={post.description}
+  path={`/articulos/${post.slug}`}
+  image={post.cover || undefined}
+  imageAlt={post.coverAlt || undefined}
+  noindex={Boolean(preview)}
+  type="article"
+  publishedAt={post.publishedAt || undefined}
+  modifiedAt={modified || undefined}
+  tags={post.tags}
+  keywords={post.keywords ?? post.tags}
+>
+  <script is:inline slot="head" type="application/ld+json" set:html={jsonLd} />
+  {preview && <p class="preview-banner" role="status">{preview}</p>}
+  <article class="article-shell max-w-3xl mx-auto px-4 sm:px-6 pt-10 pb-4">
+    <header class="header">
+      <a
+        href="/"
+        class="back font-display text-sm font-semibold text-brand-700 dark:text-brand-300 hover:text-brand-800 transition-colors"
+      >
+        ← Volver al inicio
+      </a>
+
+      <p class="eyebrow">{post.tags[0] ?? "Artículo"}</p>
+      <h1>{post.title || "Sin título"}</h1>
+      {post.description !== post.title && <p class="description">{post.description}</p>}
+      <div class="meta">
+        <span>Por <a href="/sobre-mi" rel="author">{AUTHOR.alias}</a></span>
+        <span aria-hidden="true">·</span>
+        {post.publishedAt ? <time datetime={post.publishedAt}>{formatDate(post.publishedAt)}</time> : <span>Sin publicar</span>}
+        <span aria-hidden="true">·</span>
+        <span>{post.readingTime} de lectura</span>
+      </div>
+      <ul class="tags">
+        {post.tags.map((tag) => <li>{tag}</li>)}
+      </ul>
+    </header>
+
+    {post.cover && <img src={post.cover} alt={post.coverAlt ?? ""} class="cover" width="1200" height="630" />}
+
+    <ProseBox html={post.bodyHtml} />
+
+    {post.faq?.length && (
+      <section class="faq" aria-labelledby="faq-title">
+        <h2 id="faq-title">Preguntas frecuentes</h2>
+        {post.faq.map(({ q, a }) => (
+          <div>
+            <h3>{q}</h3>
+            <p>{a}</p>
+          </div>
+        ))}
+      </section>
+    )}
+
+    {!preview && <nav class="pager" aria-label="Navegación entre artículos">
+      {prev && (
+        <a href={`/articulos/${prev.slug}`} class="pager-link">
+          <span>← Anterior</span>
+          <strong>{prev.title}</strong>
+        </a>
+      )}
+      {next && (
+        <a href={`/articulos/${next.slug}`} class="pager-link text-right">
+          <span>Siguiente →</span>
+          <strong>{next.title}</strong>
+        </a>
+      )}
+    </nav>}
+  </article>
+</SiteLayout>
+
+<style>
+  .article-shell {
+    display: grid;
+    gap: 2.2rem;
+  }
+
+  .preview-banner {
+    position: sticky;
+    top: 4rem;
+    z-index: 40;
+    margin: 0;
+    padding: 0.6rem 1rem;
+    text-align: center;
+    font-weight: 700;
+    font-size: 0.9rem;
+    background: var(--color-brand-600);
+    color: #fff;
+  }
+
+  .faq {
+    display: grid;
+    gap: 1.2rem;
+    border-top: 1px solid var(--color-line);
+    padding-top: 1.5rem;
+  }
+
+  :global(.dark) .faq {
+    border-color: var(--color-line-dark);
+  }
+
+  .faq h2,
+  .faq h3 {
+    margin: 0;
+    color: var(--color-ink-strong);
+  }
+
+  .faq h2 {
+    font-size: 1.5rem;
+  }
+
+  .faq h3 {
+    font-size: 1.08rem;
+    margin-bottom: 0.4rem;
+  }
+
+  :global(.dark) .faq h2,
+  :global(.dark) .faq h3 {
+    color: var(--color-mist-strong);
+  }
+
+  .faq p {
+    margin: 0;
+    line-height: 1.75;
+    color: var(--color-muted);
+  }
+
+  :global(.dark) .faq p {
+    color: var(--color-mist-muted);
+  }
+
+  .meta a {
+    color: inherit;
+    font-weight: 700;
+  }
+
+  .header {
+    display: grid;
+    gap: 0.9rem;
+  }
+
+  .back {
+    text-decoration: none;
+    width: fit-content;
+  }
+
+  .eyebrow {
+    margin: 0;
+    text-transform: uppercase;
+    font-size: 0.82rem;
+    font-weight: 800;
+    letter-spacing: 0.15em;
+    color: var(--color-brand-600);
+    font-family: var(--font-mono);
+  }
+
+  :global(.dark) .eyebrow {
+    color: var(--color-brand-300);
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(2rem, 5vw, 3rem);
+    line-height: 1.12;
+    color: var(--color-ink-strong);
+    letter-spacing: -0.02em;
+  }
+
+  :global(.dark) h1 {
+    color: var(--color-mist-strong);
+  }
+
+  .description {
+    margin: 0;
+    font-size: 1.1rem;
+    line-height: 1.75;
+    color: var(--color-muted);
+  }
+
+  :global(.dark) .description {
+    color: var(--color-mist-muted);
+  }
+
+  .meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    color: var(--color-muted);
+    font-size: 0.9rem;
+  }
+
+  :global(.dark) .meta {
+    color: var(--color-mist-muted);
+  }
+
+  .tags {
+    list-style: none;
+    display: flex;
+    gap: 0.55rem;
+    padding: 0;
+    margin: 0;
+    flex-wrap: wrap;
+  }
+
+  .tags li {
+    font-size: 0.76rem;
+    color: var(--color-brand-700);
+    background: color-mix(in oklab, var(--color-brand-500) 8%, transparent);
+    border: 1px solid color-mix(in oklab, var(--color-brand-400) 45%, transparent);
+    padding: 0.28rem 0.7rem;
+    border-radius: 999px;
+    font-family: var(--font-display);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  :global(.dark) .tags li {
+    color: var(--color-brand-300);
+  }
+
+  .cover {
+    width: 100%;
+    height: auto;
+    border-radius: 1rem;
+    border: 1px solid var(--color-line);
+  }
+
+  :global(.dark) .cover {
+    border-color: var(--color-line-dark);
+  }
+
+  .pager {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    border-top: 1px solid var(--color-line);
+    padding-top: 1.5rem;
+    margin-top: 1.5rem;
+  }
+
+  :global(.dark) .pager {
+    border-color: var(--color-line-dark);
+  }
+
+  .pager-link {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    text-decoration: none;
+    border-radius: 0.9rem;
+    padding: 0.9rem 1rem;
+    border: 1px solid transparent;
+    transition: all 180ms ease;
+  }
+
+  .pager-link:hover {
+    border-color: var(--color-line);
+    background: var(--color-surface);
+  }
+
+  :global(.dark) .pager-link:hover {
+    border-color: var(--color-line-dark);
+    background: var(--color-night-2);
+  }
+
+  .pager-link span {
+    font-size: 0.82rem;
+    color: var(--color-muted);
+  }
+
+  :global(.dark) .pager-link span {
+    color: var(--color-mist-muted);
+  }
+
+  .pager-link strong {
+    font-size: 0.98rem;
+    color: var(--color-ink-strong);
+  }
+
+  :global(.dark) .pager-link strong {
+    color: var(--color-mist-strong);
+  }
+
+  @media (max-width: 640px) {
+    .pager {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

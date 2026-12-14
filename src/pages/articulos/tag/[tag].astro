@@ -1,0 +1,110 @@
+---
+import SiteLayout from "../../../layouts/SiteLayout.astro";
+import { listPosts } from "../../../lib/posts";
+import ArticlePreviewCard from "../../../components/article/ArticlePreviewCard.astro";
+
+export function getStaticPaths() {
+  const posts = listPosts();
+  const tags = new Set<string>();
+  for (const post of posts) {
+    for (const tag of post.tags) {
+      tags.add(tag);
+    }
+  }
+  return [...tags].map((tag) => ({ params: { tag }, props: { tag } }));
+}
+
+interface Props {
+  tag: string;
+}
+
+const { tag } = Astro.props;
+const posts = listPosts().filter((p) => p.tags.includes(tag));
+---
+
+<SiteLayout
+  title={`${tag} | Braydev Blog`}
+  description={`Artículos sobre ${tag} en Braydev Blog, el blog de programación de BrayDev.`}
+  noindex={posts.length < 2}
+  path={`/articulos/tag/${encodeURIComponent(tag)}`}
+>
+  <section class="heading max-w-3xl mx-auto px-4 sm:px-6 pt-14 pb-8">
+    <a href="/" class="back">← Todos los artículos</a>
+    <p>Etiqueta</p>
+    <h1>#{tag}</h1>
+    <span>{posts.length} artículo(s)</span>
+  </section>
+
+  <section class="grid max-w-3xl mx-auto px-4 sm:px-6">
+    {posts.map((post) => (
+      <ArticlePreviewCard
+        title={post.title}
+        description={post.description}
+        href={`/articulos/${post.slug}`}
+        publishedAt={post.publishedAt}
+        tags={post.tags}
+        readingTime={post.readingTime}
+        cover={post.cover}
+      />
+    ))}
+  </section>
+</SiteLayout>
+
+<style>
+  .heading {
+    display: grid;
+    gap: 0.4rem;
+    margin-bottom: 1.1rem;
+  }
+
+  .back {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--color-brand-600);
+    text-decoration: none;
+    width: fit-content;
+  }
+
+  :global(.dark) .back {
+    color: var(--color-brand-300);
+  }
+
+  .heading p {
+    margin: 0;
+    text-transform: uppercase;
+    font-weight: 800;
+    font-size: 0.78rem;
+    letter-spacing: 0.12em;
+    color: var(--color-brand-600);
+    font-family: var(--font-mono);
+  }
+
+  :global(.dark) .heading p {
+    color: var(--color-brand-300);
+  }
+
+  .heading h1 {
+    margin: 0;
+    font-size: clamp(1.8rem, 4vw, 2.5rem);
+    color: var(--color-ink-strong);
+  }
+
+  :global(.dark) .heading h1 {
+    color: var(--color-mist-strong);
+  }
+
+  .heading span {
+    color: var(--color-muted);
+  }
+
+  :global(.dark) .heading span {
+    color: var(--color-mist-muted);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.95rem;
+    padding-bottom: 3rem;
+  }
+</style>
